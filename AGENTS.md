@@ -1,0 +1,78 @@
+# Cortex Bank — Agent Instructions
+
+This file is the system-wide source of truth for contributors and coding agents working in any Cortex Bank repository. Apply these rules in addition to repository-specific instructions.
+
+## System architecture
+
+Cortex Bank consists of three independently deployed applications:
+
+- **Banking Platform (`bank-demo`)** — Spring Boot, PostgreSQL, and Kafka. It owns customer, account, payment, transfer, and ledger operations, and publishes business events.
+- **Observability Platform (`cortex-sentinel`)** — Spring Boot, PostgreSQL, and Kafka, with Redis planned for a later phase. It ingests events and telemetry, detects incidents using deterministic rules, and manages the incident lifecycle. It must not use Spring AI or any LLM for detection.
+- **AI & Scenario Engine (`cortex-ai-engine`)** — Spring Boot, Spring AI, and PostgreSQL. It creates scenarios from natural language and analyzes incidents. It must never modify balances or execute banking operations directly; request those through the Banking REST API.
+
+Banking and Observability are modular monoliths, not microservices split by module. Applications communicate synchronously through REST and asynchronously through Kafka.
+
+## Communication and Kafka
+
+| Producer | Consumer | Channel | Purpose |
+|---|---|---|---|
+| AI Engine | Banking | REST | Request scenario banking operations |
+| AI Engine | Observability | REST | Query incidents |
+| Banking | Observability | Kafka | Publish banking events |
+| Banking | Observability | OpenTelemetry/Kafka | Publish telemetry |
+| Observability | AI Engine | Kafka | Request incident analysis |
+| AI Engine | Observability | Kafka | Publish analysis results |
+
+Use the established topics:
+
+- `banking.events` — banking business events
+- `observability.logs` — structured logs
+- `observability.incidents` — detected and updated incidents
+- `ai.analysis.requests` — incident-analysis requests
+- `ai.analysis.results` — analysis results
+- `ai.scenarios.commands` — scenario execution commands
+
+Prevent analysis feedback loops: Observability must filter analysis-result events so they do not trigger another analysis request. Add dead-letter queues with the relevant consumers.
+
+## Event contracts and data ownership
+
+- Treat the Avro schemas in `contracts/` as shared contracts. Agree on and update a schema before implementing its producer or consumer.
+- Preserve the common event envelope: `eventId`, `eventType`, `eventVersion`, `occurredAt`, `correlationId`, `producer`, and `data`.
+- Use `banking.events` for the banking event catalog. Partition events by their aggregate identifier (for example, `transferId` for transfers and `accountId` for account events).
+- Banking must use the Transactional Outbox pattern: persist the domain change and event in the same PostgreSQL transaction, then publish asynchronously from the outbox.
+- Each application owns its PostgreSQL schema. PostgreSQL is the primary store; Kafka is required. Redis is a later-phase addition, and MongoDB is not part of the architecture.
+
+## Component-specific rules
+
+### Banking Platform
+
+- Simulate realistic customer, account, payment, transfer, and ledger behavior.
+- Publish domain events through the Transactional Outbox, serialized according to the shared Avro contracts.
+- Do not perform synchronous operations requested by the AI Engine except through the proper REST API.
+
+### Observability Platform
+
+- Make detection rules deterministic and reproducible, with explicit thresholds and time windows.
+- Consume business events from `banking.events` and telemetry to detect incidents.
+- Manage incident creation, updates, grouping, and closure.
+- Do not use Spring AI or an LLM in this service.
+
+### AI & Scenario Engine
+
+- Use Spring AI for natural-language scenario generation and incident analysis.
+- Never modify banking balances or accounts, or execute banking operations directly; request them through Banking's REST API.
+- Consume `ai.analysis.requests` and publish results to `ai.analysis.results`.
+- Respect the limited context window of local Ollama models by enforcing a strict prompt `contextBudget`.
+
+## Development and deployment
+
+- Keep the system API-first: define contracts before implementation.
+- Keep code changes within the owning application; do not make unrelated dependency or source changes.
+- Write code comments and user-facing development messages in English.
+- Plan local deployment with Docker Compose: three applications, PostgreSQL with separate application databases/schemas, Kafka in KRaft mode, and the observability stack.
+- The cloud target is AWS (ECS Fargate, RDS, and Terraform). Do not combine AWS and Azure in the same deployment plan; OpenShift is a possible later alternative.
+- The observability stack consists of Prometheus, Grafana, Loki, Tempo, and the OpenTelemetry Collector.
+
+## Roadmap context
+
+The planned sequence is Banking events and Outbox, Kafka integration, Observability, AI & Scenario Engine, full technical observability, and cloud deployment. Avoid assuming that later-phase components such as Redis are already available.
