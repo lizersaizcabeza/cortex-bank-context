@@ -68,6 +68,8 @@ Prevent analysis feedback loops: Observability must filter analysis-result event
 
 - Keep the system API-first: define contracts before implementation.
 - Keep code changes within the owning application; do not make unrelated dependency or source changes.
+- Refer to the Banking Platform repository by its canonical name, `bank-demo`.
+- Never delete local Git branches unless explicitly requested. Deleting a remote branch does not authorize deleting its local counterpart.
 - Write code comments and user-facing development messages in English.
 - Plan local deployment with Docker Compose: three applications, PostgreSQL with separate application databases/schemas, Kafka in KRaft mode, and the observability stack.
 - The cloud target is AWS (ECS Fargate, RDS, and Terraform). Do not combine AWS and Azure in the same deployment plan; OpenShift is a possible later alternative.
