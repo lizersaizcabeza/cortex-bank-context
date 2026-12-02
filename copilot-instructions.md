@@ -101,13 +101,15 @@ Fase 6: Cloud
 ### Repositorio
 URL: https://github.com/lizersaizcabeza/bank-demo
 Rama por defecto: main. Rama de integración: develop.
-Ramas locales conservadas: feature/0002-avro-schema-and-dependencies (PR #3 integrada en develop) y feature/0003-banking-domain-api (PR #4 integrada en develop).
+Ramas locales conservadas: feature/0002-avro-schema-and-dependencies (PR #3 integrada en develop), feature/0003-banking-domain-api (PR #4 integrada en develop) y feature/0004-postgres-persistence-repositories (PR #5 integrada en develop).
 
 ### Estructura actual
-- pom.xml: Spring Boot 3.4.0, Java 21, dependencias de Web, Kafka, Avro 1.11.4, y avro-maven-plugin configurado.
+- pom.xml: Spring Boot 3.4.0, Java 21, dependencias de Web, Kafka, Avro 1.11.4, Spring Data JPA, PostgreSQL, Flyway y avro-maven-plugin configurado.
 - src/main/avro/: Copias de los esquemas Avro canónicos de cortex-bank-context/contracts/.
-- src/main/java/com/example/demo/domain/: Modelo puro de dominio para Customer, Account, Payment, Transfer, LedgerEntry y Money.
-- src/test/java/com/example/demo/domain/: Pruebas unitarias de invariantes del dominio.
+- src/main/java/com/cortexbank/banking/domain/: Modelo puro de dominio y puertos de repositorio.
+- src/main/java/com/cortexbank/banking/persistence/: Entidades JPA, repositorios Spring Data y adaptadores que mantienen el dominio separado de la persistencia.
+- src/main/resources/db/migration/: Migraciones versionadas de Flyway; Hibernate valida el esquema y no lo genera.
+- src/test/java/com/cortexbank/banking/: Pruebas unitarias de dominio y adaptadores, más integración JPA/Flyway con H2 en modo PostgreSQL.
 - docs/: architecture.md, event-catalog.md, asyncapi.yaml.
 - README.md: Actualizado con la visión API-First.
 - LICENSE: Apache 2.0.
@@ -120,9 +122,9 @@ Ramas locales conservadas: feature/0002-avro-schema-and-dependencies (PR #3 inte
 - [x] Ejecutar mvn clean compile en feature/0002-avro-schema-and-dependencies y verificar que Avro genera y compila las clases Java.
 - [x] Integrar los contratos y la configuración Avro en develop mediante la PR #3.
 - [x] Crear el modelo Java puro de dominio (entidades con identidad e invariantes y records para value objects) y verificarlo con 11 pruebas JUnit mediante la PR #4.
-- [ ] Implementar mappings de persistencia PostgreSQL y repositorios.
-- [ ] Implementar los servicios de aplicación y la API REST para operaciones de pago y transferencia.
-- [ ] Implementar el Transactional Outbox.
+- [x] Implementar mappings JPA, puertos y adaptadores de repositorio, migración Flyway y configuración PostgreSQL; integrado en develop mediante la PR #5. Las pruebas (22) se ejecutaron con H2 en modo PostgreSQL, no contra un servidor PostgreSQL real.
+- [ ] Definir y revisar el contrato OpenAPI para las operaciones REST de pagos y transferencias antes de implementar servicios/controladores.
+- [ ] Implementar los servicios de aplicación, la API REST conforme al contrato OpenAPI y el Transactional Outbox dentro de la misma transacción de cada operación.
 
 ## 11. RIESGOS IDENTIFICADOS (PENDIENTES DE DECISIÓN)
 - R1 (Contrato frágil): Los contratos Avro canónicos se mantienen en cortex-bank-context/contracts/; cada aplicación copia solo los esquemas que consume.
@@ -132,7 +134,7 @@ Ramas locales conservadas: feature/0002-avro-schema-and-dependencies (PR #3 inte
 - R5 (Stack observabilidad pesado): Empezar con Prometheus + Grafana, añadir Loki y Tempo en Fase 5.
 
 ## 12. REGLAS PARA EL DESARROLLO DEL SISTEMA
-- Enfoque API-First: Los contratos (Avro) se definen antes del código Java.
+- Enfoque API-First: definir y revisar contratos OpenAPI antes de implementar servicios/controladores REST; definir contratos Avro antes de implementar productores/consumidores.
 - No tocar pom.xml ni src/ sin justificación.
 - Idempotencia: Si un archivo ya existe y es correcto, no reescribirlo.
 - Los comandos de Git (add, commit, push) deben hacerse en un paso separado del de escritura de archivos para no saturar el contexto del agente local.
