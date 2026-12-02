@@ -38,6 +38,6 @@ Kafka topics: `banking.events`, `observability.logs`, `observability.incidents`,
 
 ## Event contracts
 
-Shared Avro schemas are stored in [`contracts/`](contracts/). The initial contract is [`TransferCompleted.avsc`](contracts/TransferCompleted.avsc), published on `banking.events`. Extend this directory as additional event types are agreed.
+Shared Avro schemas for the `banking.events` catalog are stored in [`contracts/`](contracts/). The contracts cover customer, account, payment, and transfer events and are the canonical source for producer and consumer implementations.
 
 See [`AGENTS.md`](AGENTS.md) for the system-wide development rules and component responsibilities.

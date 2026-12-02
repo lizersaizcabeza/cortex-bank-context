@@ -99,13 +99,13 @@ Fase 6: Cloud
 ## 10. ESTADO ACTUAL DEL REPOSITORIO Y CÓDIGO (VERIFICADO)
 
 ### Repositorio
-URL: https://github.com/lizersca/bank-demo
-Rama principal: develop (o main según el último merge).
-Rama de trabajo actual: feature/avro-schema-and-dependencies.
+URL: https://github.com/lizersaizcabeza/bank-demo
+Rama por defecto: main. Rama de integración: develop.
+Rama de trabajo actual: feature/0002-avro-schema-and-dependencies.
 
 ### Estructura actual
 - pom.xml: Spring Boot 3.4.0, Java 21, dependencias de Web, Kafka, Avro 1.11.4, y avro-maven-plugin configurado.
-- src/main/avro/TransferCompleted.avsc: Esquema Avro creado para el evento TransferCompleted.
+- src/main/avro/: Copias de los esquemas Avro canónicos de cortex-bank-context/contracts/.
 - docs/: architecture.md, event-catalog.md, asyncapi.yaml.
 - README.md: Actualizado con la visión API-First.
 - LICENSE: Apache 2.0.
@@ -114,14 +114,13 @@ Rama de trabajo actual: feature/avro-schema-and-dependencies.
 - [x] Diseño de arquitectura y catálogo de eventos.
 - [x] Creación de documentación en docs/ y README.md.
 - [x] Configuración de Maven con Avro (pom.xml).
-- [x] Primer esquema Avro (TransferCompleted.avsc).
-- [ ] Siguiente paso: Ejecutar mvn clean compile para verificar que el plugin de Avro genera las clases Java correctamente.
-- [ ] Crear los esquemas Avro para el resto de eventos (TransferRequested, TransferRejected, PaymentAuthorized, etc.).
+- [x] Esquemas Avro para todos los eventos del catálogo, mantenidos canónicamente en cortex-bank-context/contracts/ y copiados a src/main/avro/.
+- [x] Ejecutar mvn clean compile y verificar que Avro genera y compila las clases Java.
 - [ ] Implementar el código Java de Banking Platform (Entidades JPA, servicios, controladores).
 - [ ] Implementar el Transactional Outbox.
 
 ## 11. RIESGOS IDENTIFICADOS (PENDIENTES DE DECISIÓN)
-- R1 (Contrato frágil): Resuelto parcialmente con Avro. Pendiente: proyecto banking-contracts compartido.
+- R1 (Contrato frágil): Los contratos Avro canónicos se mantienen en cortex-bank-context/contracts/; cada aplicación copia solo los esquemas que consume.
 - R2 (Detección sin ventanas): Las reglas necesitan ventana temporal explícita (1m, 5m, 1h) y estado. Recomendado: procesador en memoria + persistencia PostgreSQL.
 - R3 (Bucle AI Engine): Evitar que Observability consuma los resultados de análisis y re-dispare análisis. Filtrar por analysisType.
 - R4 (Proveedor AI Engine): Decidir si usa Ollama local (requiere contexto acotado) o proveedor cloud.

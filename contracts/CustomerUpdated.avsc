@@ -1,0 +1,21 @@
+{
+  "type": "record",
+  "name": "CustomerUpdated",
+  "namespace": "com.example.bank.events",
+  "fields": [
+    {"name": "eventId", "type": "string"},
+    {"name": "eventType", "type": "string", "default": "CustomerUpdated"},
+    {"name": "eventVersion", "type": "string", "default": "1.0"},
+    {"name": "occurredAt", "type": "string"},
+    {"name": "correlationId", "type": ["null", "string"], "default": null},
+    {"name": "producer", "type": "string", "default": "banking-platform"},
+    {"name": "data", "type": {
+      "type": "record",
+      "name": "CustomerUpdatedData",
+      "fields": [
+        {"name": "customerId", "type": "string"},
+        {"name": "changedFields", "type": {"type": "array", "items": "string"}}
+      ]
+    }}
+  ]
+}

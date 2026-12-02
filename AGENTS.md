@@ -38,6 +38,7 @@ Prevent analysis feedback loops: Observability must filter analysis-result event
 
 - Treat the Avro schemas in `contracts/` as shared contracts. Agree on and update a schema before implementing its producer or consumer.
 - Preserve the common event envelope: `eventId`, `eventType`, `eventVersion`, `occurredAt`, `correlationId`, `producer`, and `data`.
+- Minimize event payloads and never include sensitive personal data such as identity-document numbers. Keep such data within its owning application; consumers should receive only the identifiers and metadata they need.
 - Use `banking.events` for the banking event catalog. Partition events by their aggregate identifier (for example, `transferId` for transfers and `accountId` for account events).
 - Banking must use the Transactional Outbox pattern: persist the domain change and event in the same PostgreSQL transaction, then publish asynchronously from the outbox.
 - Each application owns its PostgreSQL schema. PostgreSQL is the primary store; Kafka is required. Redis is a later-phase addition, and MongoDB is not part of the architecture.
@@ -69,8 +70,14 @@ Prevent analysis feedback loops: Observability must filter analysis-result event
 - Keep the system API-first: define contracts before implementation.
 - Keep code changes within the owning application; do not make unrelated dependency or source changes.
 - Refer to the Banking Platform repository by its canonical name, `bank-demo`.
+- Keep every project's `.gitignore` aligned with the canonical file in `cortex-bank-context`. Update the context version first, then propagate its exact contents to the other repositories; do not add repository-specific ignore rules outside that source of truth.
+- Never delete a `target/` directory or its contents; preserve build outputs for inspection and reuse.
+- Number feature branches sequentially per repository: use the next four-digit number after the highest existing numbered feature branch (for example, `feature/0002-...` after `feature/0001-...`).
 - When creating a new branch, first check out `develop`, fetch and fast-forward it from its remote, then create the new branch from that updated `develop`. Follow a different base only when explicitly requested.
 - Never delete local Git branches unless explicitly requested. Deleting a remote branch does not authorize deleting its local counterpart.
+- When a requested development step is complete, ask the user before pushing its changes, opening a pull request to `develop`, or approving that pull request. After the user agrees on the next step, state what that next step is.
+- Standing user-granted permissions: read and edit files (including `.gitignore` files), inspect Git status/history, and search within all local Cortex Bank project repositories; access public websites and GitHub pages/APIs needed for project work. Do not ask the user to reconfirm these routine permissions for each task.
+- These standing permissions do not authorize bypassing platform/tool controls, exposing credentials or secrets, or performing external side effects that require separate confirmation.
 - Write code comments and user-facing development messages in English.
 - Plan local deployment with Docker Compose: three applications, PostgreSQL with separate application databases/schemas, Kafka in KRaft mode, and the observability stack.
 - The cloud target is AWS (ECS Fargate, RDS, and Terraform). Do not combine AWS and Azure in the same deployment plan; OpenShift is a possible later alternative.
