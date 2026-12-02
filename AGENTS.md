@@ -76,6 +76,8 @@ Prevent analysis feedback loops: Observability must filter analysis-result event
 - When creating a new branch, first check out `develop`, fetch and fast-forward it from its remote, then create the new branch from that updated `develop`. Follow a different base only when explicitly requested.
 - Never delete local Git branches unless explicitly requested. Deleting a remote branch does not authorize deleting its local counterpart.
 - When a requested development step is complete, ask the user before pushing its changes, opening a pull request to `develop`, or approving that pull request. After the user agrees on the next step, state what that next step is.
+- After a pull request is approved, delete its remote source branch, then check out `develop` and fast-forward it from the remote. Keep the local source branch unless the user explicitly asks to delete it.
+- After a pull request is merged, update the relevant project status and checklist in `cortex-bank-context` to reflect the completed work, then commit that documentation change directly to the context repository's `main` branch.
 - Standing user-granted permissions: read and edit files (including `.gitignore` files), inspect Git status/history, and search within all local Cortex Bank project repositories; access public websites and GitHub pages/APIs needed for project work. Do not ask the user to reconfirm these routine permissions for each task.
 - These standing permissions do not authorize bypassing platform/tool controls, exposing credentials or secrets, or performing external side effects that require separate confirmation.
 - Write code comments and user-facing development messages in English.

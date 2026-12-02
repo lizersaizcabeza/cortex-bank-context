@@ -101,7 +101,7 @@ Fase 6: Cloud
 ### Repositorio
 URL: https://github.com/lizersaizcabeza/bank-demo
 Rama por defecto: main. Rama de integración: develop.
-Rama de trabajo actual: feature/0002-avro-schema-and-dependencies.
+Rama local conservada: feature/0002-avro-schema-and-dependencies (PR #3 integrada en develop).
 
 ### Estructura actual
 - pom.xml: Spring Boot 3.4.0, Java 21, dependencias de Web, Kafka, Avro 1.11.4, y avro-maven-plugin configurado.
@@ -115,7 +115,8 @@ Rama de trabajo actual: feature/0002-avro-schema-and-dependencies.
 - [x] Creación de documentación en docs/ y README.md.
 - [x] Configuración de Maven con Avro (pom.xml).
 - [x] Esquemas Avro para todos los eventos del catálogo, mantenidos canónicamente en cortex-bank-context/contracts/ y copiados a src/main/avro/.
-- [x] Ejecutar mvn clean compile y verificar que Avro genera y compila las clases Java.
+- [x] Ejecutar mvn clean compile en feature/0002-avro-schema-and-dependencies y verificar que Avro genera y compila las clases Java.
+- [x] Integrar los contratos y la configuración Avro en develop mediante la PR #3.
 - [ ] Implementar el código Java de Banking Platform (Entidades JPA, servicios, controladores).
 - [ ] Implementar el Transactional Outbox.
 
