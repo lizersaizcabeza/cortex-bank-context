@@ -25,6 +25,18 @@ Banking and Observability are modular monoliths, not separate services per modul
 
 Kafka topics: `banking.events`, `observability.logs`, `observability.incidents`, `ai.analysis.requests`, `ai.analysis.results`, and `ai.scenarios.commands`. Dead-letter queues are to be introduced with their consumers.
 
+## REST API boundaries
+
+These are the intended responsibilities; REST controllers and endpoint contracts have not yet been implemented in the application repositories.
+
+| Application | REST responsibility |
+|---|---|
+| `bank-demo` | Accept payment and transfer domain operations from the AI Engine. Customer and account records are baseline data queried internally, not managed through REST. The ledger is internal and has no REST API. |
+| `cortex-sentinel` | Provide incident queries to the AI Engine. |
+| `cortex-ai-engine` | Generate and orchestrate scenarios, call Banking to request operations, and query incidents from Observability. It never changes banking data directly. |
+
+Banking APIs are operation-oriented, not generic CRUD: payment and transfer records cannot be arbitrarily edited or deleted. A transfer is validated and executed synchronously in one request, with a completed or rejected business outcome. Persist the operation outcome and its outbox event atomically; on success, also commit balance changes and ledger entries in that transaction. A rejected transfer does not move funds. Kafka publication happens asynchronously from the outbox. A business rejection is not a dead-letter event. DLQs are for messages that a Kafka consumer cannot process after retries.
+
 ## Architecture decisions
 
 - Define API and Avro event contracts before implementing producers and consumers.

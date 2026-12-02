@@ -34,6 +34,8 @@ Use the established topics:
 
 Prevent analysis feedback loops: Observability must filter analysis-result events so they do not trigger another analysis request. Add dead-letter queues with the relevant consumers.
 
+Dead-letter queues are for Kafka messages that consumers cannot process after retries; they are not for normal business outcomes such as rejected payments or transfers.
+
 ## Event contracts and data ownership
 
 - Treat the Avro schemas in `contracts/` as shared contracts. Agree on and update a schema before implementing its producer or consumer.
@@ -48,6 +50,11 @@ Prevent analysis feedback loops: Observability must filter analysis-result event
 ### Banking Platform
 
 - Simulate realistic customer, account, payment, transfer, and ledger behavior.
+- Treat customer and account records as pre-provisioned baseline data: they have internal query-only repository access and are not exposed through REST.
+- Do not allow an account to close with a non-zero balance or reopen after closure.
+- Expose payment and transfer domain operations through REST, with reads as appropriate; do not provide generic edit or delete operations for recorded transactions. Keep the ledger internal with no REST API.
+- Process each transfer synchronously in its REST request and return a completed or rejected business outcome. Persist the operation outcome and its outbox event atomically; on success, also commit balance changes and ledger entries in that transaction. A rejected transfer does not move funds.
+- Model identity-bearing concepts as entity classes that enforce their own invariants and state transitions; use records for immutable value objects. Use services to coordinate behavior across entities and factories for complex creation.
 - Publish domain events through the Transactional Outbox, serialized according to the shared Avro contracts.
 - Do not perform synchronous operations requested by the AI Engine except through the proper REST API.
 
@@ -56,18 +63,21 @@ Prevent analysis feedback loops: Observability must filter analysis-result event
 - Make detection rules deterministic and reproducible, with explicit thresholds and time windows.
 - Consume business events from `banking.events` and telemetry to detect incidents.
 - Manage incident creation, updates, grouping, and closure.
+- Provide REST incident queries for the AI Engine; define endpoint contracts before implementing them.
 - Do not use Spring AI or an LLM in this service.
 
 ### AI & Scenario Engine
 
 - Use Spring AI for natural-language scenario generation and incident analysis.
 - Never modify banking balances or accounts, or execute banking operations directly; request them through Banking's REST API.
+- Use REST to query Observability incidents; define endpoint contracts before implementing them.
 - Consume `ai.analysis.requests` and publish results to `ai.analysis.results`.
 - Respect the limited context window of local Ollama models by enforcing a strict prompt `contextBudget`.
 
 ## Development and deployment
 
 - Keep the system API-first: define contracts before implementation.
+- Whenever creating or modifying a Java class annotated with `@Component` or a Spring stereotype derived from it, add or update focused JUnit unit tests using Mockito for collaborators and AssertJ for assertions.
 - Keep code changes within the owning application; do not make unrelated dependency or source changes.
 - Refer to the Banking Platform repository by its canonical name, `bank-demo`.
 - Keep every project's `.gitignore` aligned with the canonical file in `cortex-bank-context`. Update the context version first, then propagate its exact contents to the other repositories; do not add repository-specific ignore rules outside that source of truth.
