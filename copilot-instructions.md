@@ -101,11 +101,13 @@ Fase 6: Cloud
 ### Repositorio
 URL: https://github.com/lizersaizcabeza/bank-demo
 Rama por defecto: main. Rama de integración: develop.
-Rama local conservada: feature/0002-avro-schema-and-dependencies (PR #3 integrada en develop).
+Ramas locales conservadas: feature/0002-avro-schema-and-dependencies (PR #3 integrada en develop) y feature/0003-banking-domain-api (PR #4 integrada en develop).
 
 ### Estructura actual
 - pom.xml: Spring Boot 3.4.0, Java 21, dependencias de Web, Kafka, Avro 1.11.4, y avro-maven-plugin configurado.
 - src/main/avro/: Copias de los esquemas Avro canónicos de cortex-bank-context/contracts/.
+- src/main/java/com/example/demo/domain/: Modelo puro de dominio para Customer, Account, Payment, Transfer, LedgerEntry y Money.
+- src/test/java/com/example/demo/domain/: Pruebas unitarias de invariantes del dominio.
 - docs/: architecture.md, event-catalog.md, asyncapi.yaml.
 - README.md: Actualizado con la visión API-First.
 - LICENSE: Apache 2.0.
@@ -117,7 +119,9 @@ Rama local conservada: feature/0002-avro-schema-and-dependencies (PR #3 integrad
 - [x] Esquemas Avro para todos los eventos del catálogo, mantenidos canónicamente en cortex-bank-context/contracts/ y copiados a src/main/avro/.
 - [x] Ejecutar mvn clean compile en feature/0002-avro-schema-and-dependencies y verificar que Avro genera y compila las clases Java.
 - [x] Integrar los contratos y la configuración Avro en develop mediante la PR #3.
-- [ ] Implementar el código Java de Banking Platform (Entidades JPA, servicios, controladores).
+- [x] Crear el modelo Java puro de dominio (entidades con identidad e invariantes y records para value objects) y verificarlo con 11 pruebas JUnit mediante la PR #4.
+- [ ] Implementar mappings de persistencia PostgreSQL y repositorios.
+- [ ] Implementar los servicios de aplicación y la API REST para operaciones de pago y transferencia.
 - [ ] Implementar el Transactional Outbox.
 
 ## 11. RIESGOS IDENTIFICADOS (PENDIENTES DE DECISIÓN)
