@@ -12,7 +12,12 @@ Cortex Bank consists of three independently deployed applications:
 
 Banking and Observability are modular monoliths, not microservices split by module. Applications communicate synchronously through REST and asynchronously through Kafka.
 
-In Cortex Bank discussions, “demo” refers specifically to the Banking Platform repository `bank-demo`, not to the whole portfolio or the AI scenario demonstration.
+Use these repository aliases consistently in Cortex Bank discussions:
+
+- “context” refers to the central repository `cortex-bank-context`.
+- “demo” refers to the Banking Platform repository `bank-demo`, not to the whole portfolio or the AI scenario demonstration.
+- “engine” refers to the AI & Scenario Engine repository `cortex-ai-engine`.
+- “sentinel” refers to the Observability Platform repository `cortex-sentinel`.
 
 ## Communication and Kafka
 
