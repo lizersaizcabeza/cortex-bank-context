@@ -45,8 +45,10 @@ Dead-letter queues are for Kafka messages that consumers cannot process after re
 
 ## Event contracts and data ownership
 
-- Treat the Avro schemas in `contracts/` as shared contracts. Agree on and update a schema before implementing its producer or consumer.
+- Treat the OpenAPI and AsyncAPI documents and Avro schemas in `contracts/` as shared contracts. Agree on and update a contract before implementing its provider, consumer, producer, or event handler.
+- `cortex-bank-context/contracts/` is the canonical contract source for all applications and is intended to be packaged as the public Maven artifact `com.cortexbank:cortex-bank-contracts`. Once published, use the artifact's immutable semantic version as the contract release and publish matching `contracts-vX.Y.Z` Git tags. Consuming applications pin the artifact version in their build and extract resources locally for plugins that need files. Application builds must not fetch contracts from a mutable context branch or require network access to compile/package.
 - Preserve the common event envelope: `eventId`, `eventType`, `eventVersion`, `occurredAt`, `correlationId`, `producer`, and `data`.
+- Encode monetary values in Avro events as decimal strings paired with an ISO 4217 currency code; never use binary floating-point types for financial amounts.
 - Minimize event payloads and never include sensitive personal data such as identity-document numbers. Keep such data within its owning application; consumers should receive only the identifiers and metadata they need.
 - Use `banking.events` for the banking event catalog. Partition events by their aggregate identifier (for example, `transferId` for transfers and `accountId` for account events).
 - Banking must use the Transactional Outbox pattern: persist the domain change and event in the same PostgreSQL transaction, then publish asynchronously from the outbox.
@@ -96,7 +98,8 @@ Dead-letter queues are for Kafka messages that consumers cannot process after re
 - Never delete local Git branches unless explicitly requested. Deleting a remote branch does not authorize deleting its local counterpart.
 - When a requested development step is complete, ask the user before pushing its changes, opening a pull request to `develop`, or approving that pull request. After the user agrees on the next step, state what that next step is.
 - After a pull request is merged, delete its remote source branch, then check out `develop` and fast-forward it from the remote. Keep the local source branch unless the user explicitly asks to delete it.
-- After a pull request is merged, update the relevant project status and checklist in `cortex-bank-context` to reflect the completed work, then commit that documentation change directly to the context repository's `main` branch.
+- Hard sequencing gate for application work: do not update, commit, or push a completion status/checklist change in `cortex-bank-context` before the corresponding application pull request is confirmed `MERGED`. Opening a PR, receiving approval, or being ready to merge is not sufficient. Only after merge, update the relevant status/checklist in `cortex-bank-context` and commit that documentation change directly to its `main` branch.
+- If there is no corresponding merged application PR (for example, an independent context-only request), do not treat the post-merge rule as permission to commit or push to `cortex-bank-context`; leave changes uncommitted and ask the user for explicit authorization to publish them.
 - Standing user-granted permissions: read and edit files (including `.gitignore` files), inspect Git status/history, and search within all local Cortex Bank project repositories; access public websites and GitHub pages/APIs needed for project work. Do not ask the user to reconfirm these routine permissions for each task.
 - These standing permissions do not authorize bypassing platform/tool controls, exposing credentials or secrets, or performing external side effects that require separate confirmation.
 - Write code comments and user-facing development messages in English.

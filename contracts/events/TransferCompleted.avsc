@@ -1,7 +1,7 @@
 {
   "type": "record",
   "name": "TransferCompleted",
-  "namespace": "com.example.bank.events",
+  "namespace": "com.cortexbank.contracts.events",
   "fields": [
     {"name": "eventId", "type": "string"},
     {"name": "eventType", "type": "string", "default": "TransferCompleted"},
@@ -16,7 +16,7 @@
         {"name": "transferId", "type": "string"},
         {"name": "sourceAccountId", "type": "string"},
         {"name": "targetAccountId", "type": "string"},
-        {"name": "amount", "type": "double"},
+        {"name": "amount", "type": "string"},
         {"name": "currency", "type": "string"},
         {"name": "completedAt", "type": "string"}
       ]

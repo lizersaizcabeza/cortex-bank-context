@@ -1,7 +1,7 @@
 {
   "type": "record",
   "name": "TransferRejected",
-  "namespace": "com.example.bank.events",
+  "namespace": "com.cortexbank.contracts.events",
   "fields": [
     {"name": "eventId", "type": "string"},
     {"name": "eventType", "type": "string", "default": "TransferRejected"},

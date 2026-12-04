@@ -1,0 +1,136 @@
+asyncapi: 3.0.0
+info:
+  title: Banking Platform Events
+  version: 1.0.0
+  description: |
+    Documents the events published by the Banking Platform to Kafka.
+    Avro files in this directory are the canonical payload
+    contracts. Each message references its Avro schema using a relative path,
+    so the references also resolve when the artifact is unpacked locally.
+  externalDocs:
+    description: Canonical shared Avro contracts
+    url: https://github.com/lizersaizcabeza/cortex-bank-context/tree/main/contracts
+servers:
+  kafka-local:
+    host: localhost:9092
+    protocol: kafka
+channels:
+  bankingEvents:
+    address: banking.events
+    messages:
+      CustomerCreated: { $ref: '#/components/messages/CustomerCreated' }
+      CustomerUpdated: { $ref: '#/components/messages/CustomerUpdated' }
+      AccountOpened: { $ref: '#/components/messages/AccountOpened' }
+      AccountStatusChanged: { $ref: '#/components/messages/AccountStatusChanged' }
+      PaymentAuthorized: { $ref: '#/components/messages/PaymentAuthorized' }
+      PaymentRejected: { $ref: '#/components/messages/PaymentRejected' }
+      PaymentCaptured: { $ref: '#/components/messages/PaymentCaptured' }
+      TransferRequested: { $ref: '#/components/messages/TransferRequested' }
+      TransferCompleted: { $ref: '#/components/messages/TransferCompleted' }
+      TransferRejected: { $ref: '#/components/messages/TransferRejected' }
+operations:
+  publishBankingEvents:
+    action: send
+    channel: { $ref: '#/channels/bankingEvents' }
+components:
+  messages:
+    CustomerCreated:
+      name: CustomerCreated
+      title: Customer created
+      payload: { $ref: 'CustomerCreated.avsc' }
+      schemaFormat: application/vnd.apache.avro;version=1.11.4
+      bindings:
+        kafka:
+          key:
+            type: string
+            description: Kafka message key is the customerId from the payload data.
+    CustomerUpdated:
+      name: CustomerUpdated
+      title: Customer updated
+      payload: { $ref: 'CustomerUpdated.avsc' }
+      schemaFormat: application/vnd.apache.avro;version=1.11.4
+      bindings:
+        kafka:
+          key:
+            type: string
+            description: Kafka message key is the customerId from the payload data.
+    AccountOpened:
+      name: AccountOpened
+      title: Account opened
+      payload: { $ref: 'AccountOpened.avsc' }
+      schemaFormat: application/vnd.apache.avro;version=1.11.4
+      bindings:
+        kafka:
+          key:
+            type: string
+            description: Kafka message key is the accountId from the payload data.
+    AccountStatusChanged:
+      name: AccountStatusChanged
+      title: Account status changed
+      payload: { $ref: 'AccountStatusChanged.avsc' }
+      schemaFormat: application/vnd.apache.avro;version=1.11.4
+      bindings:
+        kafka:
+          key:
+            type: string
+            description: Kafka message key is the accountId from the payload data.
+    PaymentAuthorized:
+      name: PaymentAuthorized
+      title: Payment authorized
+      payload: { $ref: 'PaymentAuthorized.avsc' }
+      schemaFormat: application/vnd.apache.avro;version=1.11.4
+      bindings:
+        kafka:
+          key:
+            type: string
+            description: Kafka message key is the paymentId from the payload data.
+    PaymentRejected:
+      name: PaymentRejected
+      title: Payment rejected
+      payload: { $ref: 'PaymentRejected.avsc' }
+      schemaFormat: application/vnd.apache.avro;version=1.11.4
+      bindings:
+        kafka:
+          key:
+            type: string
+            description: Kafka message key is the paymentId from the payload data.
+    PaymentCaptured:
+      name: PaymentCaptured
+      title: Payment captured
+      payload: { $ref: 'PaymentCaptured.avsc' }
+      schemaFormat: application/vnd.apache.avro;version=1.11.4
+      bindings:
+        kafka:
+          key:
+            type: string
+            description: Kafka message key is the paymentId from the payload data.
+    TransferRequested:
+      name: TransferRequested
+      title: Transfer requested
+      payload: { $ref: 'TransferRequested.avsc' }
+      schemaFormat: application/vnd.apache.avro;version=1.11.4
+      bindings:
+        kafka:
+          key:
+            type: string
+            description: Kafka message key is the transferId from the payload data.
+    TransferCompleted:
+      name: TransferCompleted
+      title: Transfer completed
+      payload: { $ref: 'TransferCompleted.avsc' }
+      schemaFormat: application/vnd.apache.avro;version=1.11.4
+      bindings:
+        kafka:
+          key:
+            type: string
+            description: Kafka message key is the transferId from the payload data.
+    TransferRejected:
+      name: TransferRejected
+      title: Transfer rejected
+      payload: { $ref: 'TransferRejected.avsc' }
+      schemaFormat: application/vnd.apache.avro;version=1.11.4
+      bindings:
+        kafka:
+          key:
+            type: string
+            description: Kafka message key is the transferId from the payload data.

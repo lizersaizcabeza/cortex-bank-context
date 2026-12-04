@@ -27,7 +27,7 @@ Kafka topics: `banking.events`, `observability.logs`, `observability.incidents`,
 
 ## REST API boundaries
 
-These are the intended responsibilities; REST controllers and endpoint contracts have not yet been implemented in the application repositories.
+These are the intended responsibilities; REST controllers and endpoint implementations have not yet been implemented in the application repositories. Their shared contracts are maintained in [`contracts/`](#canonical-api-and-event-contracts).
 
 | Application | REST responsibility |
 |---|---|
@@ -36,6 +36,16 @@ These are the intended responsibilities; REST controllers and endpoint contracts
 | `cortex-ai-engine` | Generate and orchestrate scenarios, call Banking to request operations, and query incidents from Observability. It never changes banking data directly. |
 
 Banking APIs are operation-oriented, not generic CRUD: payment and transfer records cannot be arbitrarily edited or deleted. A transfer is validated and executed synchronously in one request, with a completed or rejected business outcome. Persist the operation outcome and its outbox event atomically; on success, also commit balance changes and ledger entries in that transaction. A rejected transfer does not move funds. Kafka publication happens asynchronously from the outbox. A business rejection is not a dead-letter event. DLQs are for messages that a Kafka consumer cannot process after retries.
+
+## Canonical API and event contracts
+
+The versioned contracts in `contracts/` are the shared source of truth:
+
+- [`contracts/rest/openapi.yaml`](contracts/rest/openapi.yaml) defines the Banking REST API used by `cortex-ai-engine`.
+- [`contracts/events/asyncapi.yaml`](contracts/events/asyncapi.yaml) describes Banking's Kafka channel and references the event payloads defined by the canonical Avro schemas in `contracts/events/*.avsc`.
+- [`contracts/pom.xml`](contracts/pom.xml) builds the `com.cortexbank:cortex-bank-contracts` Maven artifact. Its Maven version will identify the immutable contract release; publish a matching `contracts-vX.Y.Z` Git tag after the artifact is reviewed and ready.
+
+The artifact and release process are being prepared and are not yet published. Application repositories will declare a released artifact version in their build and extract resources locally where code-generation tools need filesystem inputs. Application builds must not fetch contracts from a mutable branch or require network access to compile/package.
 
 ## Architecture decisions
 

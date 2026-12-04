@@ -1,0 +1,592 @@
+openapi: 3.1.0
+info:
+  title: Cortex Bank Banking REST API
+  version: 1.0.0
+  summary: Operation-oriented API for banking payments and transfers.
+  description: |
+    Defines the synchronous Banking API used to request payment operations and
+    transfers. Customer and account management and the ledger are intentionally
+    not exposed. Authentication and authorization are not specified yet; this
+    API must not be exposed outside a trusted environment until that policy is
+    defined and implemented.
+servers:
+  - url: /api/v1
+    description: Banking API base path
+tags:
+  - name: Payments
+  - name: Transfers
+paths:
+  /payments:
+    post:
+      operationId: authorizePayment
+      tags: [Payments]
+      summary: Authorize a payment
+      description: |
+        Reserves the requested amount against the account's available funds.
+        The account balance is not debited until capture. A business rejection
+        is also recorded and returned as a Payment with status REJECTED, not as
+        an HTTP error. The authorization outcome, reservation, and outbox event
+        are committed atomically.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AuthorizePaymentRequest'
+            example:
+              accountId: 7ed7f568-9d6d-4c12-9eef-fb47725a8901
+              amount:
+                amount: '24.99'
+                currency: USD
+              merchantId: merchant-204
+      responses:
+        '201':
+          description: Authorized payment or recorded business rejection.
+          headers:
+            Location:
+              required: true
+              description: URI of the created payment resource.
+              schema:
+                type: string
+                format: uri-reference
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Payment'
+              examples:
+                authorized:
+                  summary: Authorized payment; funds are reserved, not debited
+                  value:
+                    id: d768b8b2-00b1-48f2-a4ef-61711e3fd09d
+                    accountId: 7ed7f568-9d6d-4c12-9eef-fb47725a8901
+                    amount:
+                      amount: '24.99'
+                      currency: USD
+                    merchantId: merchant-204
+                    status: AUTHORIZED
+                    capturedAmount:
+                      amount: '0.00'
+                      currency: USD
+                    rejectionReason: null
+                    createdAt: '2026-12-03T06:00:00Z'
+                    capturedAt: null
+                rejected:
+                  summary: Recorded business rejection
+                  value:
+                    id: 8ba0f310-c17e-4242-8b5a-548be038cfe5
+                    accountId: 7ed7f568-9d6d-4c12-9eef-fb47725a8901
+                    amount:
+                      amount: '24.99'
+                      currency: USD
+                    merchantId: merchant-204
+                    status: REJECTED
+                    capturedAmount:
+                      amount: '0.00'
+                      currency: USD
+                    rejectionReason: Insufficient funds
+                    createdAt: '2026-12-03T06:00:00Z'
+                    capturedAt: null
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/IdempotencyConflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    get:
+      operationId: listPayments
+      tags: [Payments]
+      summary: List payments for an account
+      description: Returns payment records for the specified account, newest first.
+      parameters:
+        - name: accountId
+          in: query
+          required: true
+          description: Internal identifier of the account whose payments are requested.
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: Paginated payment records.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /payments/{paymentId}:
+    parameters:
+      - name: paymentId
+        in: path
+        required: true
+        description: Identifier of the payment.
+        schema:
+          type: string
+          format: uuid
+    get:
+      operationId: getPayment
+      tags: [Payments]
+      summary: Get a payment
+      responses:
+        '200':
+          description: Payment record.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Payment'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /payments/{paymentId}/capture:
+    parameters:
+      - name: paymentId
+        in: path
+        required: true
+        description: Identifier of the payment to capture.
+        schema:
+          type: string
+          format: uuid
+    post:
+      operationId: capturePayment
+      tags: [Payments]
+      summary: Capture an authorized payment
+      description: |
+        Captures an authorized payment once. Normally the captured amount equals
+        the authorized amount. A smaller amount is supported when the final
+        charge is lower than the initial estimate; it must be positive and may
+        not exceed the authorized amount. The unused reservation is released
+        when the capture commits. The capture, account debit, ledger entry, and
+        outbox event are committed atomically.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CapturePaymentRequest'
+            example:
+              amount:
+                amount: '100.00'
+                currency: EUR
+      responses:
+        '200':
+          description: Payment captured.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Payment'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /transfers:
+    post:
+      operationId: createTransfer
+      tags: [Transfers]
+      summary: Execute a transfer
+      description: |
+        Validates and executes a transfer synchronously in this request. A
+        completed or rejected business outcome is recorded and returned as a
+        Transfer; a rejection is not an HTTP error and never moves funds. The
+        source and target accounts must be different and use the same currency.
+        The amount must be positive.
+        transfer outcome and outbox event are committed in the same database
+        transaction as successful balance changes and ledger entries. Account
+        locks are acquired in UUID order.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateTransferRequest'
+            example:
+              sourceAccountId: 7ed7f568-9d6d-4c12-9eef-fb47725a8901
+              targetAccountId: 7ed7f568-9d6d-4c12-9eef-fb47725a8902
+              amount:
+                amount: '125.00'
+                currency: USD
+      responses:
+        '201':
+          description: Completed transfer or recorded business rejection.
+          headers:
+            Location:
+              required: true
+              description: URI of the created transfer resource.
+              schema:
+                type: string
+                format: uri-reference
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Transfer'
+              examples:
+                completed:
+                  summary: Completed transfer
+                  value:
+                    id: 2be31c2f-92e1-4f4f-9164-3c72f0fac314
+                    sourceAccountId: 7ed7f568-9d6d-4c12-9eef-fb47725a8901
+                    targetAccountId: 7ed7f568-9d6d-4c12-9eef-fb47725a8902
+                    amount:
+                      amount: '125.00'
+                      currency: USD
+                    status: COMPLETED
+                    requestedAt: '2026-12-03T06:00:00Z'
+                    completedAt: '2026-12-03T06:00:00Z'
+                    rejectionReason: null
+                rejected:
+                  summary: Recorded business rejection
+                  value:
+                    id: 64cce48b-f391-4e53-8d28-ded8d6471118
+                    sourceAccountId: 7ed7f568-9d6d-4c12-9eef-fb47725a8901
+                    targetAccountId: 7ed7f568-9d6d-4c12-9eef-fb47725a8902
+                    amount:
+                      amount: '125.00'
+                      currency: USD
+                    status: REJECTED
+                    requestedAt: '2026-12-03T06:00:00Z'
+                    completedAt: null
+                    rejectionReason: Insufficient funds
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/IdempotencyConflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    get:
+      operationId: listTransfers
+      tags: [Transfers]
+      summary: List transfers involving an account
+      description: Returns transfers where the account is the source or target, newest first.
+      parameters:
+        - name: accountId
+          in: query
+          required: true
+          description: Internal identifier of the source or target account.
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: Paginated transfer records.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TransferPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /transfers/{transferId}:
+    parameters:
+      - name: transferId
+        in: path
+        required: true
+        description: Identifier of the transfer.
+        schema:
+          type: string
+          format: uuid
+    get:
+      operationId: getTransfer
+      tags: [Transfers]
+      summary: Get a transfer
+      responses:
+        '200':
+          description: Transfer record.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Transfer'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+components:
+  parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: |
+        Client-generated key, unique per operation. Repeating the same request
+        with the same key returns the original outcome; reusing the key with a
+        different request body returns 409. Keys must be retained for at least
+        24 hours.
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 255
+        pattern: '^[A-Za-z0-9._~-]+$'
+    Page:
+      name: page
+      in: query
+      required: false
+      description: One-based page number.
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+    PageSize:
+      name: pageSize
+      in: query
+      required: false
+      description: Maximum number of records per page.
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+  responses:
+    BadRequest:
+      description: Malformed request or invalid parameter format.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    IdempotencyConflict:
+      description: Idempotency key was already used with a different request.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    InternalServerError:
+      description: Unexpected server failure.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    NotFound:
+      description: Requested payment or transfer does not exist.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Conflict:
+      description: |
+        Operation is not valid for the resource's current state, or an
+        idempotency key was reused with a different request.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    UnprocessableEntity:
+      description: Request is syntactically valid but violates domain constraints.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+  schemas:
+    AuthorizePaymentRequest:
+      type: object
+      additionalProperties: false
+      required: [accountId, amount, merchantId]
+      properties:
+        accountId:
+          type: string
+          format: uuid
+        amount:
+          $ref: '#/components/schemas/Money'
+        merchantId:
+          type: string
+          minLength: 1
+          maxLength: 128
+    CapturePaymentRequest:
+      type: object
+      additionalProperties: false
+      required: [amount]
+      properties:
+        amount:
+          $ref: '#/components/schemas/Money'
+    CreateTransferRequest:
+      type: object
+      additionalProperties: false
+      required: [sourceAccountId, targetAccountId, amount]
+      properties:
+        sourceAccountId:
+          type: string
+          format: uuid
+        targetAccountId:
+          type: string
+          format: uuid
+        amount:
+          $ref: '#/components/schemas/Money'
+    Money:
+      type: object
+      additionalProperties: false
+      required: [amount, currency]
+      properties:
+        amount:
+          type: string
+          minLength: 1
+          pattern: '^(?=.*[1-9])(?:0|[1-9][0-9]*)(?:\.[0-9]+)?$'
+          examples: ['125.00']
+          description: |
+            Positive decimal string to avoid floating-point rounding. Fractional
+            digits must be valid for the ISO 4217 currency; no rounding is
+            performed.
+        currency:
+          type: string
+          pattern: '^[A-Z]{3}$'
+          examples: [USD]
+          description: Uppercase ISO 4217 currency code.
+    Payment:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - accountId
+        - amount
+        - merchantId
+        - status
+        - capturedAmount
+        - rejectionReason
+        - createdAt
+        - capturedAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        accountId:
+          type: string
+          format: uuid
+        amount:
+          $ref: '#/components/schemas/Money'
+        merchantId:
+          type: string
+        status:
+          type: string
+          enum: [AUTHORIZED, CAPTURED, REJECTED]
+        capturedAmount:
+          $ref: '#/components/schemas/Money'
+        rejectionReason:
+          type: [string, 'null']
+        createdAt:
+          type: string
+          format: date-time
+        capturedAt:
+          type: [string, 'null']
+          format: date-time
+    Transfer:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - sourceAccountId
+        - targetAccountId
+        - amount
+        - status
+        - requestedAt
+        - completedAt
+        - rejectionReason
+      properties:
+        id:
+          type: string
+          format: uuid
+        sourceAccountId:
+          type: string
+          format: uuid
+        targetAccountId:
+          type: string
+          format: uuid
+        amount:
+          $ref: '#/components/schemas/Money'
+        status:
+          type: string
+          enum: [COMPLETED, REJECTED]
+        requestedAt:
+          type: string
+          format: date-time
+        completedAt:
+          type: [string, 'null']
+          format: date-time
+        rejectionReason:
+          type: [string, 'null']
+    PaymentPage:
+      type: object
+      additionalProperties: false
+      required: [items, page, pageSize, totalElements, totalPages]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Payment'
+        page:
+          type: integer
+          minimum: 1
+        pageSize:
+          type: integer
+          minimum: 1
+          maximum: 100
+        totalElements:
+          type: integer
+          minimum: 0
+        totalPages:
+          type: integer
+          minimum: 0
+    TransferPage:
+      type: object
+      additionalProperties: false
+      required: [items, page, pageSize, totalElements, totalPages]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Transfer'
+        page:
+          type: integer
+          minimum: 1
+        pageSize:
+          type: integer
+          minimum: 1
+          maximum: 100
+        totalElements:
+          type: integer
+          minimum: 0
+        totalPages:
+          type: integer
+          minimum: 0
+    Problem:
+      type: object
+      description: Problem Details response following RFC 9457.
+      properties:
+        type:
+          type: string
+          format: uri-reference
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        instance:
+          type: string
+          format: uri-reference
+        code:
+          type: string
+          description: Stable application-specific error code.
+      required: [title, status]
