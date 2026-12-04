@@ -45,7 +45,7 @@ The versioned contracts in `contracts/` are the shared source of truth:
 - [`contracts/events/asyncapi.yaml`](contracts/events/asyncapi.yaml) describes Banking's Kafka channel and references the event payloads defined by the canonical Avro schemas in `contracts/events/*.avsc`.
 - [`contracts/pom.xml`](contracts/pom.xml) builds the `com.cortexbank:cortex-bank-contracts` Maven artifact. Its Maven version will identify the immutable contract release; publish a matching `contracts-vX.Y.Z` Git tag after the artifact is reviewed and ready.
 
-The artifact and release process are being prepared and are not yet published. Application repositories will declare a released artifact version in their build and extract resources locally where code-generation tools need filesystem inputs. Application builds must not fetch contracts from a mutable branch or require network access to compile/package.
+The Maven module is configured for the Sonatype Central Publisher Portal. Before its first release, register and verify the `com.cortexbank` namespace, configure a Central user token in Maven's `settings.xml` under server ID `central`, and make a GPG signing key available locally. Release builds use the `release-signing` profile; publish a non-SNAPSHOT semantic version and create the matching `contracts-vX.Y.Z` Git tag only for that release. Application repositories will declare a released artifact version in their build and extract resources locally where code-generation tools need filesystem inputs. Application builds must not fetch contracts from a mutable branch or require network access to compile/package.
 
 ## Architecture decisions
 
