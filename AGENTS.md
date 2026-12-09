@@ -46,7 +46,7 @@ Dead-letter queues are for Kafka messages that consumers cannot process after re
 ## Event contracts and data ownership
 
 - Treat the OpenAPI and AsyncAPI documents and Avro schemas in `contracts/` as shared contracts. Agree on and update a contract before implementing its provider, consumer, producer, or event handler.
-- `cortex-bank-context/contracts/` is the canonical contract source for all applications and is intended to be packaged as the public Maven artifact `io.github.lizersaizcabeza:cortex-bank-contracts`. Once published, use the artifact's immutable semantic version as the contract release and publish matching `contracts-vX.Y.Z` Git tags. Consuming applications pin the artifact version in their build and extract resources locally for plugins that need files. Application builds must not fetch contracts from a mutable context branch or require network access to compile/package.
+- `cortex-bank-context/contracts/` is the canonical contract source for all applications and is packaged as the public Maven artifact `io.github.lizersaizcabeza:cortex-bank-contracts`. Use the artifact's immutable semantic version as the contract release and publish matching `contracts-vX.Y.Z` Git tags. Consuming applications pin the artifact version in their build and extract resources locally for plugins that need files. Resolve contracts from Maven Central or the local Maven cache; never fetch them from a mutable context branch. The Maven `groupId` is a publishing coordinate and does not dictate Java package or Avro namespace names.
 - Preserve the common event envelope: `eventId`, `eventType`, `eventVersion`, `occurredAt`, `correlationId`, `producer`, and `data`.
 - Encode monetary values in Avro events as decimal strings paired with an ISO 4217 currency code; never use binary floating-point types for financial amounts.
 - Minimize event payloads and never include sensitive personal data such as identity-document numbers. Keep such data within its owning application; consumers should receive only the identifiers and metadata they need.
@@ -90,6 +90,7 @@ Dead-letter queues are for Kafka messages that consumers cannot process after re
 - Keep the system API-first: define contracts before implementation.
 - Whenever creating or modifying a Java class annotated with `@Component` or a Spring stereotype derived from it, add or update focused JUnit unit tests using Mockito for collaborators and AssertJ for assertions.
 - Keep code changes within the owning application; do not make unrelated dependency or source changes.
+- Record decisions about distributed infrastructure in the context README's Architecture decisions section, stating what is used, how applications interact with it, and why it is used.
 - Refer to the Banking Platform repository by its canonical name, `bank-demo`.
 - Keep every project's `.gitignore` aligned with the canonical file in `cortex-bank-context`. Update the context version first, then propagate its exact contents to the other repositories; do not add repository-specific ignore rules outside that source of truth.
 - Never delete a `target/` directory or its contents; preserve build outputs for inspection and reuse.
