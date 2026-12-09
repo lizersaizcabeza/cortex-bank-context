@@ -37,20 +37,23 @@ These are the intended responsibilities; REST controllers and endpoint implement
 
 Banking APIs are operation-oriented, not generic CRUD: payment and transfer records cannot be arbitrarily edited or deleted. A transfer is validated and executed synchronously in one request, with a completed or rejected business outcome. Persist the operation outcome and its outbox event atomically; on success, also commit balance changes and ledger entries in that transaction. A rejected transfer does not move funds. Kafka publication happens asynchronously from the outbox. A business rejection is not a dead-letter event. DLQs are for messages that a Kafka consumer cannot process after retries.
 
+Customer and account records are pre-provisioned baseline data with internal query-only access, not scenario-facing REST resources. The ledger remains internal. Payment authorization reserves available funds without immediately debiting the booked balance; capture may settle the full authorization or a smaller variable final amount and release the unused reservation. Define reservation expiry/release behavior before implementing this flow. Require idempotency for mutations and define authentication/authorization before exposing APIs beyond a trusted environment.
+
 ## Canonical API and event contracts
 
 The versioned contracts in `contracts/` are the shared source of truth:
 
 - [`contracts/rest/openapi.yaml`](contracts/rest/openapi.yaml) defines the Banking REST API used by `cortex-ai-engine`.
 - [`contracts/events/asyncapi.yaml`](contracts/events/asyncapi.yaml) describes Banking's Kafka channel and references the event payloads defined by the canonical Avro schemas in `contracts/events/*.avsc`.
-- [`contracts/pom.xml`](contracts/pom.xml) builds the `io.github.lizersaizcabeza:cortex-bank-contracts` Maven artifact. Its Maven version will identify the immutable contract release; publish a matching `contracts-vX.Y.Z` Git tag after the artifact is reviewed and ready.
+- [`contracts/pom.xml`](contracts/pom.xml) builds the `io.github.lizersaizcabeza:cortex-bank-contracts` Maven artifact, published to [Maven Central](https://central.sonatype.com/artifact/io.github.lizersaizcabeza/cortex-bank-contracts). Version `1.0.0` is released; future releases use immutable semantic versions and matching `contracts-vX.Y.Z` Git tags.
 
-The Maven module is configured for the Sonatype Central Publisher Portal. Register and verify the `io.github.lizersaizcabeza` namespace using the GitHub account `lizersaizcabeza`; Sonatype can automatically verify the personal namespace when you sign in with GitHub. Configure a Central user token in Maven's `settings.xml` under server ID `central`, and make a GPG signing key available locally. Release builds use the `release-signing` profile; publish a non-SNAPSHOT semantic version and create the matching `contracts-vX.Y.Z` Git tag only for that release. Application repositories declare a released artifact version in their build and extract resources locally where code-generation tools need filesystem inputs. Maven resolves the immutable artifact from Central (or its local cache); applications must not fetch contracts from a mutable branch.
+- Applications resolve the pinned, immutable artifact version from Maven Central (or a local Maven cache) and extract files locally when build plugins require them. They must not fetch contracts from mutable branches. See [`contracts/README.md`](contracts/README.md) for artifact contents and [`contracts/RELEASING.md`](contracts/RELEASING.md) for the next release procedure.
 
 ## Architecture decisions
 
 - Define API and Avro event contracts before implementing producers and consumers.
-- Distribute the canonical contract bundle through Maven Central as `io.github.lizersaizcabeza:cortex-bank-contracts`, with immutable semantic versions and matching `contracts-vX.Y.Z` tags. The artifact contains the OpenAPI and AsyncAPI documents and Avro schemas, but no generated Avro model classes. The GitHub-backed `groupId` is the repository's Maven publishing namespace; it does not determine Java or Avro package names. Avro event records keep the domain namespace `com.cortexbank.contracts.events`. Banking pins the artifact version with `provided` scope, unpacks Avro schemas into `target/generated-contracts` during Maven's `initialize` phase, then generates Java classes with the Avro plugin before compilation. This gives plugin-based builds a canonical schema source without maintaining duplicate schemas or packaging contract resources into the Banking runtime.
+- Distribute shared contracts as a versioned Maven Central artifact rather than keeping application-local copies; see [Canonical API and event contracts](#canonical-api-and-event-contracts) for the coordinates and Banking integration.
+- Keep pure Java Banking domain entities and value objects independent from JPA and web frameworks; persistence adapters translate between domain and JPA models. When a transfer locks two accounts, acquire locks in UUID order.
 - Banking operations use the Transactional Outbox pattern: persist the domain change and event in one PostgreSQL transaction, then publish from the outbox.
 - PostgreSQL is the primary store, with separate schemas owned by each application. Kafka is required; Redis is planned for a later phase. MongoDB is not part of the architecture.
 - Observability detection is deterministic and rule-based; it does not use Spring AI or an LLM.
@@ -59,8 +62,6 @@ The Maven module is configured for the Sonatype Central Publisher Portal. Regist
 - Technical observability uses Prometheus, Grafana, Loki, Tempo, and the OpenTelemetry Collector.
 - Local deployment is planned with Docker Compose; AWS ECS Fargate, RDS, and Terraform are the cloud target.
 
-## Event contracts
+## Detailed guidance
 
-Shared Avro schemas for the `banking.events` catalog are stored in [`contracts/`](contracts/). The contracts cover customer, account, payment, and transfer events and are the canonical source for producer and consumer implementations.
-
-See [`AGENTS.md`](AGENTS.md) for the system-wide development rules and component responsibilities.
+Topic-specific contributor guidance is maintained under [`docs/`](docs/): [system architecture](docs/system-architecture.md), [communication and Kafka](docs/communication-and-kafka.md), [event contracts and data ownership](docs/event-contracts-and-data-ownership.md), [Banking](docs/banking-platform.md), [Observability](docs/observability-platform.md), [AI & Scenario Engine](docs/ai-scenario-engine.md), [development and deployment](docs/development-and-deployment.md), and [roadmap context](docs/roadmap-context.md). [`AGENTS.md`](AGENTS.md) is the index to these documents and the wider documentation set.
