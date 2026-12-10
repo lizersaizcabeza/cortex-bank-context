@@ -7,4 +7,5 @@ This repository is the human-maintained source of truth for Cortex Bank architec
 - Keep the OpenAPI, AsyncAPI, and Avro contracts under `contracts/` canonical; validate changes against their consumers.
 - Maven Central publishes the resource-only artifact `io.github.lizersaizcabeza:cortex-bank-contracts`. Keep Maven publishing coordinates separate from Java and Avro namespaces.
 - Put release procedure in `contracts/RELEASING.md`; never add tokens, private keys, or other credentials to the repository.
+- Store each new cross-project rule in the appropriate topic document listed by `AGENTS.md`; update related local Copilot instructions or READMEs when needed, without duplicating the rule.
 - Update the relevant indexed documentation when an architecture decision, contract, application integration, or release process changes.

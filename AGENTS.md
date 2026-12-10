@@ -12,7 +12,7 @@ This file is a navigation index, not the source of system rules. Read the releva
 | [Banking Platform](docs/banking-platform.md) | Banking domain and API constraints | Banking behavior or boundaries change |
 | [Observability Platform](docs/observability-platform.md) | Detection and incident-management constraints | Observability behavior or boundaries change |
 | [AI & Scenario Engine](docs/ai-scenario-engine.md) | Scenario, analysis, context-budget, and Banking API constraints | AI Engine behavior or boundaries change |
-| [Development and deployment](docs/development-and-deployment.md) | Contributor workflow, tests, documentation upkeep, and deployment guidance | Development, documentation, or deployment practices change |
+| [Development and deployment](docs/development-and-deployment.md) | Contributor workflow, tests, documentation upkeep, and deployment guidance | Development, documentation, rule-placement, or deployment practices change |
 | [Roadmap context](docs/roadmap-context.md) | Planned implementation sequence and phase assumptions | Project roadmap or phase assumptions change |
 
 ## Central repository references
