@@ -12,7 +12,7 @@ This file is a navigation index, not the source of system rules. Read the releva
 | [Banking Platform](docs/banking-platform.md) | Banking domain and API constraints | Banking behavior or boundaries change |
 | [Observability Platform](docs/observability-platform.md) | Detection and incident-management constraints | Observability behavior or boundaries change |
 | [AI & Scenario Engine](docs/ai-scenario-engine.md) | Scenario, analysis, context-budget, and Banking API constraints | AI Engine behavior or boundaries change |
-| [Development and deployment](docs/development-and-deployment.md) | Contributor workflow, tests, documentation upkeep, and deployment guidance | Development, documentation, rule-placement, or deployment practices change |
+| [Development and deployment](docs/development-and-deployment.md) | Contributor workflow, tests, rule maintenance, and deployment guidance | Development, documentation, rule placement or conflict handling, or deployment practices change |
 | [Roadmap context](docs/roadmap-context.md) | Planned implementation sequence and phase assumptions | Project roadmap or phase assumptions change |
 
 ## Central repository references
@@ -20,7 +20,7 @@ This file is a navigation index, not the source of system rules. Read the releva
 | File | Purpose | Update when |
 |---|---|---|
 | [`README.md`](README.md) | Human-facing system overview and concise architecture decisions | Applications, communication, infrastructure choices, or release coordinates change |
-| [`.github/copilot-instructions.md`](.github/copilot-instructions.md) | Copilot guidance for maintaining this context repository | Context-repository workflow or contract-maintenance practices change |
+| [`.github/copilot-instructions.md`](.github/copilot-instructions.md) | Copilot guidance for maintaining this context repository | Context-repository workflow, rule maintenance, or contract-maintenance practices change |
 | [`contracts/README.md`](contracts/README.md) | Contents and intended use of the published contract artifact | Artifact contents or consumer expectations change |
 | [`contracts/RELEASING.md`](contracts/RELEASING.md) | Operational release and publication procedure | Maven Central or signing/release workflow changes |
 
