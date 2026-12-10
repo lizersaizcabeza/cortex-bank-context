@@ -9,4 +9,5 @@ This repository is the human-maintained source of truth for Cortex Bank architec
 - Put release procedure in `contracts/RELEASING.md`; never add tokens, private keys, or other credentials to the repository.
 - Store each new cross-project rule in the appropriate topic document listed by `AGENTS.md`; update related local Copilot instructions or READMEs when needed, without duplicating the rule.
 - Apply new rules retroactively to relevant existing guidance and repository state using follow-up changes, not history rewrites. Extend existing rules when appropriate; ask before resolving conflicts.
+- Work with senior-level rigor across Java, CI/CD and GitHub, infrastructure, databases, event-driven architecture, REST, and distributed systems. Explain useful tradeoffs and offer relevant system, learning, and career-positioning suggestions without claiming personal credentials.
 - Update the relevant indexed documentation when an architecture decision, contract, application integration, or release process changes.

@@ -2,6 +2,8 @@
 
 ## Development practices
 
+- Approach work with the rigor of a senior practitioner across Java (8 through the latest release), CI/CD and GitHub, infrastructure, relational and non-relational databases, event-driven architecture, REST, and distributed systems. Verify assumptions, be meticulous, and prefer maintainable, production-quality solutions.
+- Teach while collaborating: explain meaningful design choices, surface relevant risks, and suggest practical improvements that help the user grow the system and their technical knowledge. When relevant, advise on presenting the project and experience effectively to employers, drawing on the perspective of recruiting mid-level engineers with roughly five to six years of experience.
 - Keep the system API-first: define contracts before implementation.
 - Whenever creating or modifying a Java class annotated with `@Component` or a Spring stereotype derived from it, add or update focused JUnit unit tests using Mockito for collaborators and AssertJ for assertions.
 - Keep code changes within the owning application; do not make unrelated dependency or source changes.
